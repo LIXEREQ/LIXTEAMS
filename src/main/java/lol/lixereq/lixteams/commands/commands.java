@@ -3,9 +3,10 @@ package lol.lixereq.lixteams.commands;
 import lol.lixereq.lixteams.data.datManager;
 import lol.lixereq.lixteams.teamUtils.teamChatManager;
 import lol.lixereq.lixteams.teamUtils.teamUtils;
-import com.mojang.brigadier.arguments.BoolArgumentType;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.commands.arguments.BooleanArgument;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.ChatFormatting;
@@ -39,10 +40,10 @@ public class commands {
                 Commands.literal("lixteams")
 
                         .then(Commands.literal("create")
-                                .then(Commands.argument("name", StringArgumentType.string())
-                                        .then(Commands.argument("tag", StringArgumentType.string()).executes(context -> {
-                                                    String teamName = StringArgumentType.getString(context, "name");
-                                                    String teamTag = StringArgumentType.getString(context, "tag");
+                                .then(Commands.argument("name", StringArgument.string())
+                                        .then(Commands.argument("tag", StringArgument.string()).executes(context -> {
+                                                    String teamName = StringArgument.getString(context, "name");
+                                                    String teamTag = StringArgument.getString(context, "tag");
                                                      ServerPlayer player = context.getSource().getPlayer();
                                                      if (player == null) {
                                                          context.getSource().sendFailure(Component.literal("Player not found!"));
@@ -139,9 +140,9 @@ public class commands {
                         )
 
                         .then(Commands.literal("join")
-                                .then(Commands.argument("name", StringArgumentType.string())
+                                .then(Commands.argument("name", StringArgument.string())
                                     .executes(context -> {
-                                        String teamName = StringArgumentType.getString(context, "name");
+                                        String teamName = StringArgument.getString(context, "name");
                                         ServerPlayer player = context.getSource().getPlayer();
                                         assert player != null;
                                         UUID ownerUuid = player.getUUID();
@@ -161,20 +162,20 @@ public class commands {
                         )
 
                         .then(Commands.literal("accept")
-                                .then(Commands.argument("playerName", StringArgumentType.word())
-                                        .suggests((context, builder) -> {
+                                .then(Commands.argument("playerName", StringArgument.word())
+                                        .suggests(SuggestionProviders.serverOnly((server, context, builder) -> {
                                             String prefix = builder.getRemaining();
-                                            context.getSource().getServer().getPlayerList().getPlayers().stream()
+                                            server.getPlayerList().getPlayers().stream()
                                                     .filter(player -> player.getGameProfile().name().toLowerCase().startsWith(prefix.toLowerCase()))
                                                     .forEach(player -> builder.suggest(player.getGameProfile().name()));
                                             return builder.buildFuture();
-                                        })
+                                        }))
                                         .executes(context -> {
                                             ServerPlayer owner = context.getSource().getPlayer();
                                             assert owner != null;
                                             UUID ownerUUID = owner.getUUID();
 
-                                            String targetName = StringArgumentType.getString(context, "playerName");
+                                            String targetName = StringArgument.getString(context, "playerName");
                                             UUID targetUUID;
 
                                             try {
@@ -217,20 +218,20 @@ public class commands {
                         )
 
                         .then(Commands.literal("deny")
-                                .then(Commands.argument("playerName", StringArgumentType.word())
-                                        .suggests((context, builder) -> {
+                                .then(Commands.argument("playerName", StringArgument.word())
+                                        .suggests(SuggestionProviders.serverOnly((server, context, builder) -> {
                                             String prefix = builder.getRemaining();
-                                            context.getSource().getServer().getPlayerList().getPlayers().stream()
+                                            server.getPlayerList().getPlayers().stream()
                                                     .filter(player -> player.getGameProfile().name().toLowerCase().startsWith(prefix.toLowerCase()))
                                                     .forEach(player -> builder.suggest(player.getGameProfile().name()));
                                             return builder.buildFuture();
-                                        })
+                                        }))
                                         .executes(context -> {
                                             ServerPlayer owner = context.getSource().getPlayer();
                                             assert owner != null;
                                             UUID ownerUUID = owner.getUUID();
 
-                                            String targetName = StringArgumentType.getString(context, "playerName");
+                                            String targetName = StringArgument.getString(context, "playerName");
                                             ServerPlayer targetPlayer = context.getSource().getServer()
                                                     .getPlayerList().getPlayerByName(targetName);
 
@@ -257,13 +258,13 @@ public class commands {
                         )
 
                         .then(Commands.literal("invite")
-                                .then(Commands.argument("playerName", StringArgumentType.word())
+                                .then(Commands.argument("playerName", StringArgument.word())
                                         .executes(context -> {
                                             ServerPlayer owner = context.getSource().getPlayer();
                                             ServerPlayer target = context.getSource()
                                                     .getServer()
                                                     .getPlayerList()
-                                                    .getPlayerByName(StringArgumentType.getString(context, "playerName"));
+                                                    .getPlayerByName(StringArgument.getString(context, "playerName"));
 
                                             if (target == null) {
                                                 context.getSource().sendFailure(Component.literal("Player not online!"));
@@ -295,9 +296,9 @@ public class commands {
                         )
 
                         .then(Commands.literal("invAccept")
-                                .then(Commands.argument("teamName", StringArgumentType.string())
-                                        .suggests((context, builder) -> {
-                                            ServerPlayer player = context.getSource().getPlayer();
+                                .then(Commands.argument("teamName", StringArgument.string())
+                                        .suggests(SuggestionProviders.serverOnly((server, context, builder) -> {
+                                            ServerPlayer player = context.getSource().entity() instanceof ServerPlayer sp ? sp : null;
                                             String prefix = builder.getRemaining();
                                             if (player != null) {
                                                 datManager.get()
@@ -309,12 +310,12 @@ public class commands {
                                                         });
                                             }
                                             return builder.buildFuture();
-                                        })
+                                        }))
                                         .executes(context -> {
                                             ServerPlayer player = context.getSource().getPlayer();
                                             if (player == null) return 0;
 
-                                            String teamName = StringArgumentType.getString(context, "teamName");
+                                            String teamName = StringArgument.getString(context, "teamName");
 
                                             try {
                                                 datManager.get().handleInvite(
@@ -344,9 +345,9 @@ public class commands {
                         )
 
                         .then(Commands.literal("invDeny")
-                                .then(Commands.argument("teamName", StringArgumentType.string())
-                                        .suggests((context, builder) -> {
-                                            ServerPlayer player = context.getSource().getPlayer();
+                                .then(Commands.argument("teamName", StringArgument.string())
+                                        .suggests(SuggestionProviders.serverOnly((server, context, builder) -> {
+                                            ServerPlayer player = context.getSource().entity() instanceof ServerPlayer sp ? sp : null;
                                             String prefix = builder.getRemaining();
                                             if (player != null) {
                                                 datManager.get()
@@ -358,12 +359,12 @@ public class commands {
                                                         });
                                             }
                                             return builder.buildFuture();
-                                        })
+                                        }))
                                         .executes(context -> {
                                             ServerPlayer player = context.getSource().getPlayer();
                                             if (player == null) return 0;
 
-                                            String teamName = StringArgumentType.getString(context, "teamName");
+                                            String teamName = StringArgument.getString(context, "teamName");
 
                                             try {
                                                 datManager.get().handleInvite(
@@ -535,9 +536,9 @@ public class commands {
                                     }
                                     return 1;
                                 })
-                                .then(Commands.argument("setting", StringArgumentType.string())
-                                        .suggests((context, builder) -> {
-                                            ServerPlayer player = context.getSource().getPlayer();
+                                .then(Commands.argument("setting", StringArgument.string())
+                                        .suggests(SuggestionProviders.serverOnly((server, context, builder) -> {
+                                            ServerPlayer player = context.getSource().entity() instanceof ServerPlayer sp ? sp : null;
                                             CompoundTag teams = datManager.get().getData().getCompoundOrEmpty("teams");
                                             String prefix = builder.getRemaining();
 
@@ -561,7 +562,7 @@ public class commands {
                                             }
 
                                             return builder.buildFuture();
-                                        })
+                                        }))
                                         .executes(context -> {
                                             ServerPlayer player = context.getSource().getPlayer();
                                             assert player != null;
@@ -585,7 +586,7 @@ public class commands {
                                                 }
                                             }
 
-                                            String setting = StringArgumentType.getString(context, "setting");
+                                            String setting = StringArgument.getString(context, "setting");
                                             try {
                                                 assert player != null;
                                                 datManager.get().handleSettings(player, setting, null);
@@ -594,7 +595,7 @@ public class commands {
                                             }
                                             return 1;
                                         })
-                                        .then(Commands.argument("value", BoolArgumentType.bool())
+                                        .then(Commands.argument("value", BooleanArgument.bool())
                                                 .executes(context -> {
                                                     ServerPlayer player = context.getSource().getPlayer();
                                                     assert player != null;
@@ -618,8 +619,8 @@ public class commands {
                                                         }
                                                     }
 
-                                                    String setting = StringArgumentType.getString(context, "setting");
-                                                    boolean value = BoolArgumentType.getBool(context, "value");
+                                                    String setting = StringArgument.getString(context, "setting");
+                                                    boolean value = BooleanArgument.getBool(context, "value");
 
                                                     try {
                                                         assert player != null;
@@ -643,8 +644,8 @@ public class commands {
                         )
 
                         .then(Commands.literal("set")
-                                .then(Commands.argument("field", StringArgumentType.word())
-                                        .suggests((ctx, builder) -> {
+                                .then(Commands.argument("field", StringArgument.word())
+                                        .suggests(SuggestionProviders.serverOnly((server, ctx, builder) -> {
                                             String prefix = builder.getRemaining();
                                             for (String field : new String[]{"name", "tag", "color", "currencyName", "currencyTag"}) {
                                                 if (field.toLowerCase().startsWith(prefix.toLowerCase())) {
@@ -652,10 +653,10 @@ public class commands {
                                                 }
                                             }
                                             return builder.buildFuture();
-                                        })
-                                        .then(Commands.argument("value", StringArgumentType.greedyString())
-                                                .suggests((ctx, builder) -> {
-                                                    String field = StringArgumentType.getString(ctx, "field");
+                                        }))
+                                        .then(Commands.argument("value", StringArgument.greedyString())
+                                                .suggests(SuggestionProviders.serverOnly((server, ctx, builder) -> {
+                                                    String field = StringArgument.getString(ctx, "field");
                                                     String prefix = builder.getRemaining();
                                                     if (field.equalsIgnoreCase("color")) {
                                                         for (String color : new String[]{"WHITE", "YELLOW", "GRAY", "GREEN", "BLUE", "GOLD", "RED", "BLACK", "DARK_BLUE", "DARK_GREEN", "DARK_AQUA", "DARK_RED", "DARK_PURPLE", "DARK_GRAY", "AQUA", "LIGHT_PURPLE"}) {
@@ -665,10 +666,10 @@ public class commands {
                                                         }
                                                     }
                                                     return builder.buildFuture();
-                                                })
+                                                }))
                                                 .executes(context -> {
-                                                    String field = StringArgumentType.getString(context, "field");
-                                                    String value = StringArgumentType.getString(context, "value");
+                                                    String field = StringArgument.getString(context, "field");
+                                                    String value = StringArgument.getString(context, "value");
                                                     ServerPlayer player = context.getSource().getPlayer();
 
                                                     try {
@@ -693,8 +694,8 @@ public class commands {
                         )
 
                         .then(Commands.literal("createCurrency")
-                                .then(Commands.argument("name", StringArgumentType.string())
-                                        .then(Commands.argument("tag", StringArgumentType.string())
+                                .then(Commands.argument("name", StringArgument.string())
+                                        .then(Commands.argument("tag", StringArgument.string())
                                                 .executes(context -> {
                                                     ServerPlayer player = context.getSource().getPlayer();
                                                     assert player != null;
@@ -718,8 +719,8 @@ public class commands {
                                                         return 0;
                                                     }
 
-                                                    String currencyName = StringArgumentType.getString(context, "name");
-                                                    String currencyTagRaw = StringArgumentType.getString(context, "tag");
+                                                    String currencyName = StringArgument.getString(context, "name");
+                                                    String currencyTagRaw = StringArgument.getString(context, "tag");
 
                                                     String existingCurrencyName = teamData.getString("currencyName").orElse("");
                                                     if (!existingCurrencyName.isEmpty()) {
@@ -880,7 +881,7 @@ public class commands {
                         )
 
                         .then(Commands.literal("generateCurrency")
-                                .then(Commands.argument("amount", IntegerArgumentType.integer(1))
+                                .then(Commands.argument("amount", IntegerArgument.integer(1))
                                         .executes(context -> {
                                             ServerPlayer player = context.getSource().getPlayer();
                                             assert player != null;
@@ -912,7 +913,7 @@ public class commands {
                                                 return 0;
                                             }
 
-                                            int amount = IntegerArgumentType.getInteger(context, "amount");
+                                            int amount = IntegerArgument.getInteger(context, "amount");
 
                                             if (datManager.get().hasPendingCurrency(teamName, player.getUUID().toString())) {
                                                 long completionTime = datManager.get().getPendingCompletionTime(teamName, player.getUUID().toString());
@@ -1043,9 +1044,9 @@ public class commands {
                         )
 
                         .then(Commands.literal("kick")
-                                .then(Commands.argument("playerName", StringArgumentType.word())
-                                        .suggests((context, builder) -> {
-                                            ServerPlayer owner = context.getSource().getPlayer();
+                                .then(Commands.argument("playerName", StringArgument.word())
+                                        .suggests(SuggestionProviders.serverOnly((server, context, builder) -> {
+                                            ServerPlayer owner = context.getSource().entity() instanceof ServerPlayer sp ? sp : null;
                                             String prefix = builder.getRemaining();
                                             if (owner == null) return builder.buildFuture();
 
@@ -1062,7 +1063,6 @@ public class commands {
                                             }
 
                                             if (teamData == null) return builder.buildFuture();
-                                            MinecraftServer server = context.getSource().getServer();
                                             ListTag members = teamData.getListOrEmpty("members");
                                             for (int i = 0; i < members.size(); i++) {
                                                 String memberUUID = members.getString(i).orElse("");
@@ -1076,12 +1076,12 @@ public class commands {
                                             }
 
                                             return builder.buildFuture();
-                                        })
+                                        }))
                                         .executes(context -> {
                                             ServerPlayer owner = context.getSource().getPlayer();
                                             if (owner == null) return 0;
 
-                                            String targetName = StringArgumentType.getString(context, "playerName");
+                                            String targetName = StringArgument.getString(context, "playerName");
                                             MinecraftServer server = context.getSource().getServer();
                                             ServerPlayer target = server.getPlayerList().getPlayerByName(targetName);
                                             if (target == null) {
@@ -1105,9 +1105,9 @@ public class commands {
                         )
 
                         .then(Commands.literal("withdraw")
-                                .then(Commands.argument("currency", StringArgumentType.string())
-                                        .suggests((context, builder) -> {
-                                            ServerPlayer player = context.getSource().getPlayer();
+                                .then(Commands.argument("currency", StringArgument.string())
+                                        .suggests(SuggestionProviders.serverOnly((server, context, builder) -> {
+                                            ServerPlayer player = context.getSource().entity() instanceof ServerPlayer sp ? sp : null;
                                             String prefix = builder.getRemaining();
                                             if (player != null) {
                                                 String playerUuid = player.getUUID().toString();
@@ -1119,8 +1119,8 @@ public class commands {
                                                 }
                                             }
                                             return builder.buildFuture();
-                                        })
-                                        .then(Commands.argument("amount", IntegerArgumentType.integer(1))
+                                        }))
+                                        .then(Commands.argument("amount", IntegerArgument.integer(1))
                                                 .executes(context -> {
                                                     ServerPlayer player = context.getSource().getPlayer();
                                                     assert player != null;
@@ -1133,8 +1133,8 @@ public class commands {
                                                         return 0;
                                                     }
 
-                                                    String requestedCurrency = StringArgumentType.getString(context, "currency");
-                                                    int amount = IntegerArgumentType.getInteger(context, "amount");
+                                                    String requestedCurrency = StringArgument.getString(context, "currency");
+                                                    int amount = IntegerArgument.getInteger(context, "amount");
                                                     String playerUuid = player.getUUID().toString();
 
                                                     long balance = datManager.get().getPlayerCurrencyBalance(playerUuid, requestedCurrency);
@@ -1178,10 +1178,10 @@ public class commands {
                         )
 
                         .then(Commands.literal("balance")
-                                .then(Commands.argument("playerName", StringArgumentType.word())
-                                        .suggests((context, builder) -> {
+                                .then(Commands.argument("playerName", StringArgument.word())
+                                        .suggests(SuggestionProviders.serverOnly((server, context, builder) -> {
                                             String prefix = builder.getRemaining();
-                                            context.getSource().getServer().getPlayerList().getPlayers().stream()
+                                            server.getPlayerList().getPlayers().stream()
                                                     .filter(player -> player.getGameProfile().name().toLowerCase().startsWith(prefix.toLowerCase()))
                                                     .forEach(player -> builder.suggest(player.getGameProfile().name()));
                                             List<String> offlineNames = datManager.get().getOfflinePlayerNames(prefix);
@@ -1189,12 +1189,12 @@ public class commands {
                                                 builder.suggest(name);
                                             }
                                             return builder.buildFuture();
-                                        })
+                                        }))
                                         .executes(context -> {
                                             ServerPlayer player = context.getSource().getPlayer();
                                             assert player != null;
 
-                                            String targetName = StringArgumentType.getString(context, "playerName");
+                                            String targetName = StringArgument.getString(context, "playerName");
                                             ServerPlayer targetPlayer = context.getSource().getServer()
                                                     .getPlayerList()
                                                     .getPlayerByName(targetName);

@@ -2,12 +2,14 @@ package lol.lixereq.lixteams.commands;
 
 import lol.lixereq.lixteams.data.datManager;
 import lol.lixereq.lixteams.teamUtils.teamUtils;
-import com.mojang.brigadier.arguments.BoolArgumentType;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.commands.arguments.BooleanArgument;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.ChatFormatting;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.Commands;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -41,14 +43,14 @@ public class adminCommands {
     public static void registerCommands() {
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> dispatcher.register(
                 Commands.literal("lixteamsAdmin")
-                        .requires(Commands.hasPermission(Commands.LEVEL_ADMINS))
+                        .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_ADMINS))
                         .then(Commands.literal("memberCap")
-                                .then(Commands.argument("value", IntegerArgumentType.integer(1))
+                                .then(Commands.argument("value", IntegerArgument.integer(1))
                                         .executes(context -> {
                                             ServerPlayer player = context.getSource().getPlayer();
                                             if (player == null) return 0;
 
-                                            int newCap = IntegerArgumentType.getInteger(context, "value");
+                                            int newCap = IntegerArgument.getInteger(context, "value");
                                             CompoundTag data = datManager.get().getData();
                                             CompoundTag settings = data.getCompoundOrEmpty("settings");
                                             settings.putInt("maxMembers", newCap);
@@ -68,12 +70,12 @@ public class adminCommands {
                                 )
                         )
                         .then(Commands.literal("maxTeamNameLength")
-                                .then(Commands.argument("value", IntegerArgumentType.integer(1))
+                                .then(Commands.argument("value", IntegerArgument.integer(1))
                                         .executes(context -> {
                                             ServerPlayer player = context.getSource().getPlayer();
                                             if (player == null) return 0;
 
-                                            int newLength = IntegerArgumentType.getInteger(context, "value");
+                                            int newLength = IntegerArgument.getInteger(context, "value");
                                             CompoundTag data = datManager.get().getData();
                                             CompoundTag settings = data.getCompoundOrEmpty("settings");
                                             settings.putInt("maxTeamNameLength", newLength);
@@ -93,12 +95,12 @@ public class adminCommands {
                                 )
                         )
                         .then(Commands.literal("maxTeamTagLength")
-                                .then(Commands.argument("value", IntegerArgumentType.integer(1))
+                                .then(Commands.argument("value", IntegerArgument.integer(1))
                                         .executes(context -> {
                                             ServerPlayer player = context.getSource().getPlayer();
                                             if (player == null) return 0;
 
-                                            int newLength = IntegerArgumentType.getInteger(context, "value");
+                                            int newLength = IntegerArgument.getInteger(context, "value");
                                             CompoundTag data = datManager.get().getData();
                                             CompoundTag settings = data.getCompoundOrEmpty("settings");
                                             settings.putInt("maxTeamTagLength", newLength);
@@ -118,8 +120,8 @@ public class adminCommands {
                                 )
                         )
                         .then(Commands.literal("info")
-                                .then(Commands.argument("teamName", StringArgumentType.string())
-                                        .suggests((context, builder) -> {
+                                .then(Commands.argument("teamName", StringArgument.string())
+                                        .suggests(SuggestionProviders.serverOnly((server, context, builder) -> {
                                             String prefix = builder.getRemaining();
                                             datManager.get().getData().getCompoundOrEmpty("teams").keySet()
                                                     .forEach(team -> {
@@ -128,10 +130,10 @@ public class adminCommands {
                                                         }
                                                     });
                                             return builder.buildFuture();
-                                        })
+                                        }))
                                         .executes(context -> {
                                             MinecraftServer server = context.getSource().getServer();
-                                            String teamName = StringArgumentType.getString(context, "teamName");
+                                            String teamName = StringArgument.getString(context, "teamName");
 
                                             Component info = datManager.get().getTeamInfo(server, teamName);
 
@@ -173,13 +175,13 @@ public class adminCommands {
                         )
 
                         .then(Commands.literal("reset")
-                                .then(Commands.argument("code", StringArgumentType.string())
+                                .then(Commands.argument("code", StringArgument.string())
                                         .executes(context -> {
                                             ServerPlayer player = context.getSource().getPlayer();
                                             if (player == null) return 0;
 
                                             UUID uuid = player.getUUID();
-                                            String enteredCode = StringArgumentType.getString(context, "code");
+                                            String enteredCode = StringArgument.getString(context, "code");
                                             Confirmation confirm = pendingResets.get(uuid);
 
                                             if (confirm == null || System.currentTimeMillis() > confirm.expiryTime) {
@@ -241,8 +243,8 @@ public class adminCommands {
                         )
 
                         .then(Commands.literal("blockSettings")
-                                .then(Commands.argument("teamName", StringArgumentType.string())
-                                        .suggests((context, builder) -> {
+                                .then(Commands.argument("teamName", StringArgument.string())
+                                        .suggests(SuggestionProviders.serverOnly((server, context, builder) -> {
                                             String prefix = builder.getRemaining();
                                             datManager.get().getData()
                                                     .getCompoundOrEmpty("teams")
@@ -253,11 +255,11 @@ public class adminCommands {
                                                         }
                                                     });
                                             return builder.buildFuture();
-                                        })
-                                        .then(Commands.argument("value", BoolArgumentType.bool())
+                                        }))
+                                        .then(Commands.argument("value", BooleanArgument.bool())
                                                 .executes(context -> {
-                                                    String teamName = StringArgumentType.getString(context, "teamName");
-                                                    boolean value = BoolArgumentType.getBool(context, "value");
+                                                    String teamName = StringArgument.getString(context, "teamName");
+                                                    boolean value = BooleanArgument.getBool(context, "value");
 
                                                     CompoundTag data = datManager.get().getData();
                                                     CompoundTag teams = data.getCompoundOrEmpty("teams");
@@ -323,8 +325,8 @@ public class adminCommands {
                         )
 
                         .then(Commands.literal("modifySettings")
-                                .then(Commands.argument("teamName", StringArgumentType.string())
-                                        .suggests((context, builder) -> {
+                                .then(Commands.argument("teamName", StringArgument.string())
+                                        .suggests(SuggestionProviders.serverOnly((server, context, builder) -> {
                                             String prefix = builder.getRemaining();
                                             datManager.get().getData().getCompoundOrEmpty("teams").keySet()
                                                     .forEach(team -> {
@@ -333,9 +335,9 @@ public class adminCommands {
                                                         }
                                                     });
                                             return builder.buildFuture();
-                                        })
+                                        }))
                                         .executes(context -> {
-                                            String teamName = StringArgumentType.getString(context, "teamName");
+                                            String teamName = StringArgument.getString(context, "teamName");
                                             ServerPlayer player = context.getSource().getPlayer();
                                             assert player != null;
 
@@ -347,9 +349,9 @@ public class adminCommands {
 
                                             return 1;
                                         })
-                                                .then(Commands.argument("setting", StringArgumentType.string())
-                                                        .suggests((context, builder) -> {
-                                                            String teamName = StringArgumentType.getString(context, "teamName");
+                                                .then(Commands.argument("setting", StringArgument.string())
+                                                        .suggests(SuggestionProviders.serverOnly((server, context, builder) -> {
+                                                            String teamName = StringArgument.getString(context, "teamName");
                                                             CompoundTag teams = datManager.get().getData().getCompoundOrEmpty("teams");
                                                             CompoundTag teamData = teams.getCompoundOrEmpty(teamName);
                                                             String prefix = builder.getRemaining();
@@ -365,10 +367,10 @@ public class adminCommands {
                                                             }
 
                                                             return builder.buildFuture();
-                                                        })
+                                                        }))
                                                         .executes(context -> {
-                                                            String teamName = StringArgumentType.getString(context, "teamName");
-                                                            String setting = StringArgumentType.getString(context, "setting");
+                                                            String teamName = StringArgument.getString(context, "teamName");
+                                                            String setting = StringArgument.getString(context, "setting");
                                                             ServerPlayer player = context.getSource().getPlayer();
                                                             assert player != null;
 
@@ -389,11 +391,11 @@ public class adminCommands {
 
                                                             return 1;
                                                         })
-                                                        .then(Commands.argument("value", IntegerArgumentType.integer(0))
+                                                        .then(Commands.argument("value", IntegerArgument.integer(0))
                                                                 .executes(context -> {
-                                                                    String teamName = StringArgumentType.getString(context, "teamName");
-                                                                    String setting = StringArgumentType.getString(context, "setting");
-                                                                    int value = IntegerArgumentType.getInteger(context, "value");
+                                                                    String teamName = StringArgument.getString(context, "teamName");
+                                                                    String setting = StringArgument.getString(context, "setting");
+                                                                    int value = IntegerArgument.getInteger(context, "value");
                                                                     ServerPlayer player = context.getSource().getPlayer();
                                                                     assert player != null;
 
@@ -434,16 +436,16 @@ public class adminCommands {
                         )
 
                         .then(Commands.literal("addCurrency")
-                                .then(Commands.argument("playerName", StringArgumentType.word())
-                                        .suggests((context, builder) -> {
+                                .then(Commands.argument("playerName", StringArgument.word())
+                                        .suggests(SuggestionProviders.serverOnly((server, context, builder) -> {
                                             String prefix = builder.getRemaining();
-                                            context.getSource().getServer().getPlayerList().getPlayers().stream()
+                                            server.getPlayerList().getPlayers().stream()
                                                     .filter(player -> player.getGameProfile().name().toLowerCase().startsWith(prefix.toLowerCase()))
                                                     .forEach(player -> builder.suggest(player.getGameProfile().name()));
                                             return builder.buildFuture();
-                                        })
-                                        .then(Commands.argument("currencyName", StringArgumentType.string())
-                                                .suggests((context, builder) -> {
+                                        }))
+                                        .then(Commands.argument("currencyName", StringArgument.string())
+                                                .suggests(SuggestionProviders.serverOnly((server, context, builder) -> {
                                                     String prefix = builder.getRemaining();
                                                     datManager.get().getAllCurrencyNames()
                                                             .forEach(currency -> {
@@ -452,13 +454,13 @@ public class adminCommands {
                                                                 }
                                                             });
                                                     return builder.buildFuture();
-                                                })
-                                                .then(Commands.argument("amount", IntegerArgumentType.integer(1))
+                                                }))
+                                                .then(Commands.argument("amount", IntegerArgument.integer(1))
                                                         .executes(context -> {
                                                             ServerPlayer player = context.getSource().getPlayer();
                                                             assert player != null;
 
-                                                            String targetName = StringArgumentType.getString(context, "playerName");
+                                                            String targetName = StringArgument.getString(context, "playerName");
                                                             ServerPlayer targetPlayer = context.getSource().getServer()
                                                                     .getPlayerList()
                                                                     .getPlayerByName(targetName);
@@ -468,8 +470,8 @@ public class adminCommands {
                                                                 return 0;
                                                             }
 
-                                                            int amount = IntegerArgumentType.getInteger(context, "amount");
-                                                            String currencyName = StringArgumentType.getString(context, "currencyName");
+                                                            int amount = IntegerArgument.getInteger(context, "amount");
+                                                            String currencyName = StringArgument.getString(context, "currencyName");
 
                                                             try {
                                                                 datManager.get().addPlayerCurrencyBalance(targetPlayer.getUUID().toString(), currencyName, amount);
@@ -502,19 +504,19 @@ public class adminCommands {
                         )
 
                         .then(Commands.literal("activatePendingCurrency")
-                                .then(Commands.argument("playerName", StringArgumentType.word())
-                                        .suggests((context, builder) -> {
+                                .then(Commands.argument("playerName", StringArgument.word())
+                                        .suggests(SuggestionProviders.serverOnly((server, context, builder) -> {
                                             String prefix = builder.getRemaining();
-                                            context.getSource().getServer().getPlayerList().getPlayers().stream()
+                                            server.getPlayerList().getPlayers().stream()
                                                     .filter(p -> p.getGameProfile().name().toLowerCase().startsWith(prefix.toLowerCase()))
                                                     .forEach(p -> builder.suggest(p.getGameProfile().name()));
                                             return builder.buildFuture();
-                                        })
+                                        }))
                                         .executes(context -> {
                                             ServerPlayer player = context.getSource().getPlayer();
                                             assert player != null;
 
-                                            String targetName = StringArgumentType.getString(context, "playerName");
+                                            String targetName = StringArgument.getString(context, "playerName");
                                             ServerPlayer targetPlayer = context.getSource().getServer()
                                                     .getPlayerList()
                                                     .getPlayerByName(targetName);
@@ -557,19 +559,19 @@ public class adminCommands {
                         )
 
                         .then(Commands.literal("cancelPendingCurrency")
-                                .then(Commands.argument("playerName", StringArgumentType.word())
-                                        .suggests((context, builder) -> {
+                                .then(Commands.argument("playerName", StringArgument.word())
+                                        .suggests(SuggestionProviders.serverOnly((server, context, builder) -> {
                                             String prefix = builder.getRemaining();
-                                            context.getSource().getServer().getPlayerList().getPlayers().stream()
+                                            server.getPlayerList().getPlayers().stream()
                                                     .filter(p -> p.getGameProfile().name().toLowerCase().startsWith(prefix.toLowerCase()))
                                                     .forEach(p -> builder.suggest(p.getGameProfile().name()));
                                             return builder.buildFuture();
-                                        })
+                                        }))
                                         .executes(context -> {
                                             ServerPlayer player = context.getSource().getPlayer();
                                             assert player != null;
 
-                                            String targetName = StringArgumentType.getString(context, "playerName");
+                                            String targetName = StringArgument.getString(context, "playerName");
                                             ServerPlayer targetPlayer = context.getSource().getServer()
                                                     .getPlayerList()
                                                     .getPlayerByName(targetName);
@@ -608,20 +610,20 @@ public class adminCommands {
                         )
 
                         .then(Commands.literal("removePlayerCurrency")
-                                .then(Commands.argument("playerName", StringArgumentType.word())
-                                        .suggests((context, builder) -> {
+                                .then(Commands.argument("playerName", StringArgument.word())
+                                        .suggests(SuggestionProviders.serverOnly((server, context, builder) -> {
                                             String prefix = builder.getRemaining();
-                                            context.getSource().getServer().getPlayerList().getPlayers().stream()
+                                            server.getPlayerList().getPlayers().stream()
                                                     .filter(player -> player.getGameProfile().name().toLowerCase().startsWith(prefix.toLowerCase()))
                                                     .forEach(player -> builder.suggest(player.getGameProfile().name()));
                                             return builder.buildFuture();
-                                        })
-                                        .then(Commands.argument("amount", IntegerArgumentType.integer(1))
+                                        }))
+                                        .then(Commands.argument("amount", IntegerArgument.integer(1))
                                                 .executes(context -> {
                                                     ServerPlayer player = context.getSource().getPlayer();
                                                     assert player != null;
 
-                                                    String targetName = StringArgumentType.getString(context, "playerName");
+                                                    String targetName = StringArgument.getString(context, "playerName");
                                                     ServerPlayer targetPlayer = context.getSource().getServer()
                                                             .getPlayerList()
                                                             .getPlayerByName(targetName);
@@ -631,7 +633,7 @@ public class adminCommands {
                                                         return 0;
                                                     }
 
-                                                    int amount = IntegerArgumentType.getInteger(context, "amount");
+                                                    int amount = IntegerArgument.getInteger(context, "amount");
                                                     String teamName = datManager.get().getTeam(targetPlayer.getUUID());
 
                                                     if (teamName == null) {
